@@ -1,0 +1,1033 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>P5 Slot Machine</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        body, html {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(to bottom, #111827, #3730a3, #1e1b4b);
+            background-attachment: fixed;
+        }
+        @keyframes spin {
+            0% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+            100% { transform: translateY(0); }
+        }
+        .spin {
+            animation: spin 0.5s ease-in-out;
+        }
+        .win-animation {
+            animation: pulse 1s infinite;
+        }
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        .coin-animation {
+            position: absolute;
+            color: gold;
+            font-size: 24px;
+            animation: fall 2s linear forwards;
+        }
+        @keyframes fall {
+            0% { transform: translateY(-100px) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(100px) rotate(360deg); opacity: 0; }
+        }
+        .character-icon {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            margin: 2px;
+        }
+        .persona-summon {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.5s;
+        }
+        .persona-summon.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        .persona-name {
+            color: #fbbf24;
+            font-size: 2rem;
+            text-shadow: 0 0 10px #fbbf24, 0 0 20px #fbbf24;
+            margin-bottom: 15px;
+            font-weight: bold;
+        }
+        .persona-image {
+            font-size: 7rem;
+            margin-bottom: 15px;
+            text-shadow: 0 0 20px #fbbf24;
+        }
+        .container {
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            padding: 10px;
+            box-sizing: border-box;
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 5px;
+            flex-shrink: 0;
+        }
+        .title {
+            font-size: 2.2rem;
+            margin-bottom: 2px;
+            background: linear-gradient(to right, #f43f5e, #8b5cf6, #06b6d4);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .subtitle {
+            font-size: 0.9rem;
+            margin-bottom: 8px;
+            color: #a5b4fc;
+        }
+        .character-icons {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 5px;
+            flex-shrink: 0;
+        }
+        .score-display {
+            display: flex;
+            justify-content: space-around;
+            background-color: rgba(0, 0, 0, 0.5);
+            border-radius: 12px;
+            padding: 8px;
+            margin-bottom: 8px;
+            flex-shrink: 0;
+        }
+        .score-item {
+            text-align: center;
+        }
+        .score-label {
+            font-size: 0.7rem;
+            color: #9ca3af;
+        }
+        .score-value {
+            font-size: 1.3rem;
+            font-weight: bold;
+        }
+        .credits { color: #10b981; }
+        .bet { color: #3b82f6; }
+        .level { color: #a855f7; }
+        .slot-machine {
+            background: linear-gradient(to-bottom, #dc2626, #991b1b);
+            border: 4px solid #fde047;
+            border-radius: 20px;
+            padding: 15px;
+            margin-bottom: 8px;
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+        }
+        .reels-container {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 3px;
+            background-color: #000;
+            border-radius: 12px;
+            padding: 5px;
+            margin-bottom: 10px;
+            flex-grow: 1;
+        }
+        .reel {
+            background-color: #1f2937;
+            border: 4px solid #4b5563;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+        }
+        .reel-content {
+            font-size: 3rem;
+        }
+        .bet-controls {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 5px;
+        }
+        .bet-buttons {
+            display: flex;
+            gap: 5px;
+        }
+        .bet-button {
+            background-color: #2563eb;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            padding: 3px 8px;
+            font-size: 0.9rem;
+        }
+        .max-bet {
+            background-color: #9333ea;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            padding: 3px 8px;
+            font-size: 0.9rem;
+        }
+.spin-button {
+    background: linear-gradient(45deg, #ffffff, #111111);
+    color: red;
+    border: 3px solid transparent;
+    border-radius: 12px;
+    padding: 12px 0;
+    font-size: 1.2rem;
+    font-weight: bold;
+    margin-top: 2px;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.4);
+    transition: all 0.3s ease;
+    width: 15%;
+    margin-left: 43%;
+    position: relative;
+    z-index: 1;
+    /* Create stylish border with pseudo-element */
+    background-clip: padding-box;
+}
+
+.spin-button::before {
+    content: '';
+    position: absolute;
+    top: -3px;
+    left: -3px;
+    right: -3px;
+    bottom: -3px;
+    z-index: -1;
+    border-radius: 15px;
+    background: linear-gradient(45deg, #fde047, #fbbf24, #f59e0b, #fde047);
+    background-size: 300% 300%;
+    animation: borderAnimation 3s ease infinite;
+}
+
+.spin-button:hover::before {
+    background-size: 150% 150%;
+}
+
+@keyframes borderAnimation {
+    0% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+}
+
+		.spin-button:hover {
+		transform: translateY(-1px);
+		box-shadow: 0 6px 8px rgba(0, 0, 0, 0.4);
+		}
+
+		.spin-button:active {
+		transform: translateY(1px);
+		box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+		}
+        .win-message {
+            text-align: center;
+            font-size: 1.3rem;
+            background: linear-gradient(to right, #fbbf24, #f97316);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 8px;
+            opacity: 0;
+            flex-shrink: 0;
+        }
+        .controls {
+            background-color: rgba(31, 41, 55, 0.8);
+            border-radius: 12px;
+            padding: 10px;
+            margin-bottom: 8px;
+            flex-shrink: 0;
+        }
+        .control-row {
+            display: flex;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+        .control-button {
+            width: 35px;
+            height: 35px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 8px;
+        }
+        .volume-control {
+            display: flex;
+            align-items: center;
+        }
+        .volume-icon {
+            width: 24px;
+            height: 24px;
+            margin-right: 8px;
+        }
+        .volume-slider {
+            flex-grow: 1;
+            height: 10px;
+            margin: 0 8px;
+            background: #374151;
+            border-radius: 5px;
+            appearance: none;
+        }
+        .volume-slider::-webkit-slider-thumb {
+            appearance: none;
+            height: 16px;
+            width: 16px;
+            border-radius: 50%;
+            background: linear-gradient(45deg, #3b82f6, #8b5cf6);
+            cursor: pointer;
+        }
+        .volume-slider::-moz-range-thumb {
+            height: 16px;
+            width: 16px;
+            border-radius: 50%;
+            background: linear-gradient(45deg, #3b82f6, #8b5cf6);
+            cursor: pointer;
+            border: none;
+        }
+        .volume-value {
+            width: 30px;
+            text-align: center;
+            font-size: 0.8rem;
+            color: white;
+        }
+        .exp-bar {
+            background-color: rgba(31, 41, 55, 0.8);
+            border-radius: 12px;
+            padding: 8px;
+        }
+        .exp-header {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.7rem;
+            color: #9ca3af;
+            margin-bottom: 4px;
+        }
+        .exp-progress {
+            width: 100%;
+            height: 8px;
+            background-color: #374151;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        .exp-fill {
+            height: 100%;
+            background: linear-gradient(to right, #3b82f6, #8b5cf6);
+            border-radius: 4px;
+            width: 0%;
+        }
+        @media (max-height: 600px) {
+            .title { font-size: 1.8rem; }
+            .reel-content { font-size: 2.5rem; }
+            .score-value { font-size: 1.1rem; }
+            .spin-button { font-size: 1rem; padding: 10px 0; }
+            .persona-name { font-size: 1.5rem; }
+            .persona-image { font-size: 5rem; }
+        }
+        @media (max-height: 500px) {
+            .title { font-size: 1.5rem; }
+            .reel-content { font-size: 2rem; }
+            .score-value { font-size: 1rem; }
+            .spin-button { font-size: 0.9rem; padding: 8px 0; }
+            .bet-button, .max-bet { padding: 2px 6px; font-size: 0.8rem; }
+            .persona-name { font-size: 1.2rem; }
+            .persona-image { font-size: 4rem; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Persona Summon Animation -->
+        <div id="personaSummon" class="persona-summon">
+            <div class="persona-name">JOKER!</div>
+            <div class="persona-image">👤</div>
+            <div class="text-white text-lg">Your power has been awakened!</div>
+        </div>
+
+        <div class="header">
+            <h1 class="title">P5 SLOT MACHINE</h1>
+            <p class="subtitle">Experience the Phantom Life</p>
+        </div>
+
+        <!-- Character Icons -->
+        <div class="character-icons">
+            <div class="character-icon bg-gradient-to-br from-red-600 to-red-800" title="Joker">👤</div>
+            <div class="character-icon bg-gradient-to-br from-blue-600 to-blue-800" title="Mona">🐱</div>
+            <div class="character-icon bg-gradient-to-br from-green-600 to-green-800" title="Panther">🐆</div>
+            <div class="character-icon bg-gradient-to-br from-yellow-600 to-yellow-800" title="Skull">💀</div>
+            <div class="character-icon bg-gradient-to-br from-purple-600 to-purple-800" title="Queen">👑</div>
+        </div>
+
+        <!-- Score Display -->
+        <div class="score-display">
+            <div class="score-item">
+                <p class="score-label">CREDITS</p>
+                <p id="credit" class="score-value credits">100</p>
+            </div>
+            <div class="score-item">
+                <p class="score-label">BET</p>
+                <p id="bet" class="score-value bet">1</p>
+            </div>
+            <div class="score-item">
+                <p class="score-label">LEVEL</p>
+                <p id="level" class="score-value level">1</p>
+            </div>
+        </div>
+
+        <!-- Slot Machine -->
+        <div class="slot-machine">
+            <div class="reels-container">
+                <div id="reel1" class="reel">
+                    <div class="reel-content">👤</div>
+                </div>
+                <div id="reel2" class="reel">
+                    <div class="reel-content">👤</div>
+                </div>
+                <div id="reel3" class="reel">
+                    <div class="reel-content">👤</div>
+                </div>
+            </div>
+            
+            <!-- Bet Controls and Spin Button -->
+            <div class="bet-controls">
+                <div class="bet-buttons">
+                    <button id="bet1" class="bet-button">1</button>
+                    <button id="bet5" class="bet-button">5</button>
+                    <button id="bet10" class="bet-button">10</button>
+                </div>
+                <button id="maxBet" class="max-bet">MAX</button>
+            </div>
+            
+            <button id="spinButton" class="spin-button">
+                SPIN
+            </button>
+        </div>
+
+        <!-- Win Message -->
+        <div id="winMessage" class="win-message">
+            JACKPOT!
+        </div>
+
+        <!-- Controls -->
+        <div class="controls">
+            <div class="control-row">
+                <button id="musicButton" class="control-button bg-green-600 text-white">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                    </svg>
+                </button>
+                <span class="text-white text-sm">Background Music</span>
+            </div>
+
+            <div class="control-row">
+                <button id="effectsButton" class="control-button bg-blue-600 text-white">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072M12 17.72l-4.553 3.035A1 1 0 016 20.054V3.946a1 1 0 011.447-.701L12 5.78M17 5.78v12.44" />
+                    </svg>
+                </button>
+                <span class="text-white text-sm">Sound Effects</span>
+            </div>
+
+            <div class="control-row volume-control">
+                <svg xmlns="http://www.w3.org/2000/svg" class="volume-icon text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072M12 17.72l-4.553 3.035A1 1 0 016 20.054V3.946a1 1 0 011.447-.701L12 5.78M17 5.78v12.44" />
+                </svg>
+                <input id="volumeSlider" type="range" min="0" max="1" step="0.1" value="0.5" class="volume-slider" />
+                <span id="volumeDisplay" class="volume-value">50%</span>
+            </div>
+        </div>
+
+        <!-- Level Progress -->
+        <div class="exp-bar">
+            <div class="exp-header">
+                <span>LEVEL PROGRESS</span>
+                <span id="expText">0/100</span>
+            </div>
+            <div class="exp-progress">
+                <div id="expBar" class="exp-fill" style="width: 0%"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Audio elements -->
+    <audio id="backgroundMusic" src="background-music.mp3" loop></audio>
+
+    <script>
+        // Game state
+        const reels = ['👤', '🐱', '🐆', '💀', '👑', '🎯', '🎭', '🃏'];
+        let spinning = false;
+        let effectsMuted = false;
+        let volume = 0.5;
+        let musicPlaying = false;
+        let audioInitialized = false;
+        
+        // Score system
+        let credit = 100;
+        let bet = 1;
+        let level = 1;
+        let exp = 0;
+        let win = 0;
+        let totalWinnings = 0;
+        let spinCount = 0;
+        let jackpotCount = 0;
+
+        // Payout table
+        const payoutTable = {
+            '👤👤👤': 50,  // Joker
+            '🐱🐱🐱': 25,  // Mona
+            '🐆🐆🐆': 20,  // Panther
+            '💀💀💀': 15,  // Skull
+            '👑👑👑': 10,   // Queen
+            '🎯🎯🎯': 8,   // Target
+            '🎭🎭🎭': 6,   // Mask
+            '🃏🃏🃏': 30    // Wild Card
+        };
+
+        // Special case for Joker wild cards
+        function checkWildWin(symbols) {
+            // Check for two matching symbols with wild card
+            if (symbols[0] === '🃏') {
+                if (symbols[1] === symbols[2]) {
+                    return 25 * bet; // Wild + pair
+                } else {
+                    return 5 * bet; // Single wild
+                }
+            } else if (symbols[1] === '🃏' && symbols[0] === symbols[2]) {
+                return 25 * bet; // Pair with wild in middle
+            } else if (symbols[2] === '🃏' && symbols[0] === symbols[1]) {
+                return 25 * bet; // Pair with wild at end
+            }
+            return 0;
+        }
+
+        // DOM elements
+        const reel1 = document.getElementById('reel1');
+        const reel2 = document.getElementById('reel2');
+        const reel3 = document.getElementById('reel3');
+        const spinButton = document.getElementById('spinButton');
+        const musicButton = document.getElementById('musicButton');
+        const effectsButton = document.getElementById('effectsButton');
+        const volumeSlider = document.getElementById('volumeSlider');
+        const volumeDisplay = document.getElementById('volumeDisplay');
+        const backgroundMusic = document.getElementById('backgroundMusic');
+        const creditDisplay = document.getElementById('credit');
+        const betDisplay = document.getElementById('bet');
+        const levelDisplay = document.getElementById('level');
+        const winDisplay = document.getElementById('win');
+        const winMessage = document.getElementById('winMessage');
+        const bet1Button = document.getElementById('bet1');
+        const bet5Button = document.getElementById('bet5');
+        const bet10Button = document.getElementById('bet10');
+        const maxBetButton = document.getElementById('maxBet');
+        const expBar = document.getElementById('expBar');
+        const expText = document.getElementById('expText');
+        const personaSummon = document.getElementById('personaSummon');
+
+        // Create audio context for sound effects
+        let audioContext = null;
+        
+        function initializeAudio() {
+            if (audioInitialized) return;
+            
+            try {
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                audioInitialized = true;
+                
+                // Try to play music automatically after user interaction
+                if (!musicPlaying) {
+                    playBackgroundMusic();
+                }
+            } catch (error) {
+                console.error("Audio context error:", error);
+            }
+        }
+
+        // Check if music file exists
+        if (backgroundMusic) {
+            backgroundMusic.onerror = function() {
+                console.log("Background music file not found. Please add 'background-music.mp3' to the same folder as this HTML file.");
+                if (musicButton) {
+                    musicButton.classList.add('cursor-not-allowed');
+                    musicButton.innerHTML = `
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 9v6m4-6v6m7-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                    `;
+                    const span = musicButton.nextElementSibling;
+                    if (span) {
+                        span.textContent = "Music File Not Found";
+                        span.classList.remove('text-white');
+                        span.classList.add('text-red-400');
+                    }
+                }
+            };
+        }
+
+        // Play background music
+        function playBackgroundMusic() {
+            if (!backgroundMusic || backgroundMusic.error) return;
+            
+            backgroundMusic.play().then(() => {
+                musicPlaying = true;
+                if (musicButton) {
+                    musicButton.classList.remove('bg-gray-700', 'text-gray-400');
+                    musicButton.classList.add('bg-green-600', 'text-white');
+                    musicButton.innerHTML = `
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                        </svg>
+                    `;
+                }
+            }).catch(err => {
+                console.log("Autoplay prevented:", err);
+                if (musicButton) {
+                    musicButton.classList.add('bg-green-600', 'text-white');
+                    musicButton.classList.remove('bg-gray-700', 'text-gray-400');
+                }
+            });
+        }
+
+        // Pause background music
+        function pauseBackgroundMusic() {
+            if (!backgroundMusic || backgroundMusic.error) return;
+            
+            backgroundMusic.pause();
+            musicPlaying = false;
+            if (musicButton) {
+                musicButton.classList.remove('bg-green-600', 'text-white');
+                musicButton.classList.add('bg-gray-700', 'text-gray-400');
+                musicButton.innerHTML = `
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" clipRule="evenodd" />
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
+                    </svg>
+                `;
+            }
+        }
+
+        // Play a tone for sound effects
+        function playTone(frequency, duration, type = 'sine') {
+            if (effectsMuted || !audioContext) return;
+            
+            try {
+                const oscillator = audioContext.createOscillator();
+                const gainNode = audioContext.createGain();
+                
+                oscillator.type = type;
+                oscillator.frequency.setValueAtTime(frequency, audioContext.currentTime);
+                
+                gainNode.gain.setValueAtTime(0, audioContext.currentTime);
+                gainNode.gain.linearRampToValueAtTime(0.3 * volume, audioContext.currentTime + 0.05);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + duration);
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+                
+                oscillator.start();
+                oscillator.stop(audioContext.currentTime + duration);
+            } catch (error) {
+                console.error("Error playing tone:", error);
+            }
+        }
+
+        // Play sound effects
+        function playSpinSound() {
+            playTone(300, 0.5, 'sawtooth');
+        }
+
+        function playStopSound() {
+            playTone(600, 0.2, 'sine');
+        }
+
+        function playWinSound() {
+            // Play a little tune
+            setTimeout(() => playTone(523.25, 0.2, 'square'), 0); // C5
+            setTimeout(() => playTone(659.25, 0.2, 'square'), 200); // E5
+            setTimeout(() => playTone(783.99, 0.2, 'square'), 400); // G5
+        }
+
+        function playJackpotSound() {
+            // Persona summoning fanfare
+            const notes = [523.25, 659.25, 783.99, 1046.50]; // C5, E5, G5, C6
+            notes.forEach((note, i) => {
+                setTimeout(() => playTone(note, 0.3, 'square'), i * 200);
+            });
+            
+            // Show Persona summon animation
+            setTimeout(() => {
+                if (personaSummon) {
+                    personaSummon.classList.add('active');
+                    const personaImage = personaSummon.querySelector('.persona-image');
+                    const personaName = personaSummon.querySelector('.persona-name');
+                    if (personaImage) personaImage.textContent = '👤';
+                    if (personaName) personaName.textContent = 'JOKER!';
+                    setTimeout(() => {
+                        if (personaSummon) personaSummon.classList.remove('active');
+                    }, 3000);
+                }
+            }, 1000);
+        }
+
+        // Create coin animation
+        function createCoinAnimation() {
+            for (let i = 0; i < 8; i++) {
+                setTimeout(() => {
+                    const coin = document.createElement('div');
+                    coin.className = 'coin-animation';
+                    coin.textContent = '💰';
+                    coin.style.left = Math.random() * 250 + 30 + 'px';
+                    coin.style.animationDuration = Math.random() * 1.5 + 1 + 's';
+                    document.body.appendChild(coin);
+                    
+                    // Remove element after animation completes
+                    setTimeout(() => {
+                        if (coin.parentElement) {
+                            document.body.removeChild(coin);
+                        }
+                    }, 1500);
+                }, i * 80);
+            }
+        }
+
+        // Update displays
+        function updateDisplay() {
+            if (creditDisplay) creditDisplay.textContent = credit;
+            if (betDisplay) betDisplay.textContent = bet;
+            if (levelDisplay) levelDisplay.textContent = level;
+            if (winDisplay) winDisplay.textContent = win;
+            
+            // Update button states based on credit
+            if (bet1Button) bet1Button.disabled = credit < 1;
+            if (bet5Button) bet5Button.disabled = credit < 5;
+            if (bet10Button) bet10Button.disabled = credit < 10;
+            if (maxBetButton) maxBetButton.disabled = credit < 10;
+            
+            // Visual feedback for buttons
+            [bet1Button, bet5Button, bet10Button, maxBetButton].forEach(btn => {
+                if (btn) {
+                    if (btn.disabled) {
+                        btn.classList.add('opacity-50', 'cursor-not-allowed');
+                    } else {
+                        btn.classList.remove('opacity-50', 'cursor-not-allowed');
+                    }
+                }
+            });
+        }
+
+        // Calculate win amount
+        function calculateWin(symbols) {
+            const symbolStr = symbols.join('');
+            
+            // Check for exact matching combinations
+            if (payoutTable[symbolStr]) {
+                return payoutTable[symbolStr] * bet;
+            }
+            
+            // Check for wild card combinations
+            return checkWildWin(symbols);
+        }
+
+        // Show win message
+        function showWinMessage(message) {
+            if (winMessage) {
+                winMessage.textContent = message;
+                winMessage.classList.remove('opacity-0');
+                winMessage.classList.add('opacity-100', 'win-animation');
+                
+                setTimeout(() => {
+                    if (winMessage) {
+                        winMessage.classList.remove('opacity-100', 'win-animation');
+                        winMessage.classList.add('opacity-0');
+                    }
+                }, 3000);
+            }
+        }
+
+        // Update experience and level
+        function addExperience(amount) {
+            exp += amount;
+            const expToNextLevel = level * 100;
+            
+            // Update progress bar
+            if (expBar) {
+                const progress = (exp / expToNextLevel) * 100;
+                expBar.style.width = `${Math.min(progress, 100)}%`;
+            }
+            if (expText) {
+                expText.textContent = `${exp}/${expToNextLevel}`;
+            }
+            
+            // Check for level up
+            if (exp >= expToNextLevel) {
+                level++;
+                exp = exp - expToNextLevel;
+                showWinMessage(`LEVEL UP! Welcome to Level ${level}!`);
+                
+                // Award level up bonus
+                const bonus = level * 10;
+                credit += bonus;
+                showWinMessage(`LEVEL UP BONUS: +${bonus} CREDITS!`);
+                
+                // Update display
+                updateDisplay();
+                if (expBar) expBar.style.width = '0%';
+                if (expText) expText.textContent = '0/100';
+            }
+        }
+
+        // Spin the reels
+        function spin() {
+            if (spinning) return;
+            if (credit < bet) {
+                showWinMessage('NOT ENOUGH CREDIT!');
+                return;
+            }
+            
+            spinning = true;
+            if (spinButton) {
+                spinButton.textContent = "SPINNING...";
+                spinButton.disabled = true;
+            }
+            
+            // Deduct bet
+            credit -= bet;
+            win = 0;
+            updateDisplay();
+            
+            // Play spin sound
+            playSpinSound();
+            
+            // Random symbols
+            const symbols1 = reels[Math.floor(Math.random() * reels.length)];
+            const symbols2 = reels[Math.floor(Math.random() * reels.length)];
+            const symbols3 = reels[Math.floor(Math.random() * reels.length)];
+            const symbols = [symbols1, symbols2, symbols3];
+            
+            // First reel stops
+            setTimeout(() => {
+                if (reel1 && reel1.querySelector('.reel-content')) {
+                    reel1.querySelector('.reel-content').textContent = symbols1;
+                    reel1.classList.add('spin');
+                    setTimeout(() => reel1.classList.remove('spin'), 500);
+                }
+                playStopSound();
+            }, 500);
+            
+            // Second reel stops
+            setTimeout(() => {
+                if (reel2 && reel2.querySelector('.reel-content')) {
+                    reel2.querySelector('.reel-content').textContent = symbols2;
+                    reel2.classList.add('spin');
+                    setTimeout(() => reel2.classList.remove('spin'), 500);
+                }
+                playStopSound();
+            }, 1000);
+            
+            // Third reel stops
+            setTimeout(() => {
+                if (reel3 && reel3.querySelector('.reel-content')) {
+                    reel3.querySelector('.reel-content').textContent = symbols3;
+                    reel3.classList.add('spin');
+                    setTimeout(() => reel3.classList.remove('spin'), 500);
+                }
+                playStopSound();
+                
+                // Calculate win
+                win = calculateWin(symbols);
+                
+                if (win > 0) {
+                    credit += win;
+                    if (winDisplay) winDisplay.textContent = win;
+                    totalWinnings += win;
+                    spinCount++;
+                    
+                    // Award experience based on win amount
+                    const expGained = Math.floor(win / 2);
+                    addExperience(expGained);
+                    
+                    // Determine win message based on win amount
+                    let message = '';
+                    if (symbols[0] === '👤' && symbols[1] === '👤' && symbols[2] === '👤') {
+                        message = 'JOKER SUMMON!';
+                        jackpotCount++;
+                        playJackpotSound();
+                        createCoinAnimation();
+                    } else if (win >= bet * 10) {
+                        message = 'BIG WIN!';
+                        playWinSound();
+                        createCoinAnimation();
+                    } else if (win > 0) {
+                        message = 'WIN!';
+                        playWinSound();
+                    }
+                    
+                    showWinMessage(message);
+                } else {
+                    spinCount++;
+                    // Award small experience for playing
+                    addExperience(1);
+                    showWinMessage('TRY AGAIN!');
+                }
+                
+                updateDisplay();
+                spinning = false;
+                if (spinButton) {
+                    spinButton.textContent = "SPIN";
+                    spinButton.disabled = false;
+                }
+            }, 1500);
+        }
+
+        // Set bet amount
+        function setBet(newBet) {
+            if (credit < newBet) return;
+            bet = newBet;
+            updateDisplay();
+        }
+
+        // Toggle background music
+        if (musicButton) {
+            musicButton.addEventListener('click', () => {
+                if (!backgroundMusic || backgroundMusic.error) return;
+                
+                if (musicPlaying) {
+                    pauseBackgroundMusic();
+                } else {
+                    playBackgroundMusic();
+                }
+            });
+        }
+        
+        // Toggle sound effects
+        if (effectsButton) {
+            effectsButton.addEventListener('click', () => {
+                effectsMuted = !effectsMuted;
+                
+                if (effectsMuted) {
+                    effectsButton.classList.remove('bg-blue-600', 'text-white');
+                    effectsButton.classList.add('bg-gray-700', 'text-gray-400');
+                    effectsButton.innerHTML = `
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" clipRule="evenodd" />
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
+                        </svg>
+                    `;
+                } else {
+                    effectsButton.classList.remove('bg-gray-700', 'text-gray-400');
+                    effectsButton.classList.add('bg-blue-600', 'text-white');
+                    effectsButton.innerHTML = `
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072M12 17.72l-4.553 3.035A1 1 0 016 20.054V3.946a1 1 0 011.447-.701L12 5.78M17 5.78v12.44" />
+                        </svg>
+                    `;
+                }
+            });
+        }
+        
+        // Volume control
+        if (volumeSlider) {
+            volumeSlider.addEventListener('input', (e) => {
+                volume = parseFloat(e.target.value);
+                if (volumeDisplay) volumeDisplay.textContent = `${Math.round(volume * 100)}%`;
+                if (backgroundMusic) backgroundMusic.volume = volume;
+            });
+        }
+
+        // Set initial volume
+        if (backgroundMusic) backgroundMusic.volume = volume;
+
+        // Bet buttons
+        if (bet1Button) bet1Button.addEventListener('click', () => setBet(1));
+        if (bet5Button) bet5Button.addEventListener('click', () => setBet(5));
+        if (bet10Button) bet10Button.addEventListener('click', () => setBet(10));
+        if (maxBetButton) maxBetButton.addEventListener('click', () => {
+            // Set bet to maximum possible or 10, whichever is smaller
+            const maxPossible = Math.min(10, credit);
+            if (maxPossible > 0) {
+                setBet(maxPossible);
+            }
+        });
+
+        // Event listeners
+        if (spinButton) {
+            spinButton.addEventListener('click', spin);
+        }
+        
+        // Initialize audio on first user interaction
+        const enableAudio = () => {
+            initializeAudio();
+            // Remove event listeners after initialization
+            document.removeEventListener('click', enableAudio);
+            document.removeEventListener('touchstart', enableAudio);
+        };
+        
+        document.addEventListener('click', enableAudio);
+        document.addEventListener('touchstart', enableAudio);
+
+        // Handle page visibility changes - music continues playing
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) {
+                // Don't pause the music when tab is hidden
+                console.log("Page hidden, but music continues");
+            } else {
+                // When returning to the tab, ensure music state is correct
+                if (musicPlaying && backgroundMusic && !backgroundMusic.paused) {
+                    // If music should be playing but is paused, resume
+                    backgroundMusic.play().catch(e => console.log("Could not resume:", e));
+                }
+            }
+        });
+
+        // Auto-play attempt with user interaction requirement
+        window.addEventListener('load', () => {
+            // Preload the music file
+            if (backgroundMusic) backgroundMusic.load();
+            updateDisplay();
+        });
+
+        // Add keyboard support
+        document.addEventListener('keydown', (e) => {
+            if (e.key === ' ') {
+                e.preventDefault();
+                spin();
+            } else if (e.key === '1') {
+                setBet(1);
+            } else if (e.key === '5') {
+                setBet(5);
+            } else if (e.key === '0') {
+                setBet(10);
+            }
+        });
+    </script>
+</body>
+</html>
